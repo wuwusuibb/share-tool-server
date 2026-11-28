@@ -8,13 +8,17 @@ const fs = require('fs');
 
 const app = express();
 
-// 同时允许 Netlify 线上和本地开发
 const ALLOWED_ORIGINS = [
   'https://boisterous-souffle-ec77c6.netlify.app',
   'http://localhost:8100',
 ];
 
 app.use(cors({ origin: ALLOWED_ORIGINS }));
+
+// 临时诊断接口：直接告诉你 Railway 实际部署的 commit
+app.get('/version', (req, res) => {
+  res.json({ commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown' });
+});
 
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
@@ -38,6 +42,8 @@ const io = new Server(server, {
     origin: ALLOWED_ORIGINS,
     methods: ['GET', 'POST'],
   },
+  transports: ['polling', 'websocket'],
+  trustProxy: true,
 });
 
 const allRoomMessages = {};
