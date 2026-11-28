@@ -8,18 +8,19 @@ const fs = require('fs');
 
 const app = express();
 
-const FRONTEND_ORIGIN = 'https://boisterous-souffle-ec77c6.netlify.app';
+// 同时允许 Netlify 线上和本地开发
+const ALLOWED_ORIGINS = [
+  'https://boisterous-souffle-ec77c6.netlify.app',
+  'http://localhost:8100',
+];
 
-app.use(cors({ origin: FRONTEND_ORIGIN }));
+app.use(cors({ origin: ALLOWED_ORIGINS }));
 
-// 确保 uploads 目录存在
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
 
-// 静态暴露上传的图片
 app.use('/uploads', express.static(uploadDir));
 
-// 文件上传接口（Ajax 用）
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname),
@@ -31,11 +32,10 @@ app.post('/upload', upload.single('file'), (req, res) => {
   res.json({ url: `/uploads/${req.file.filename}` });
 });
 
-// ===== Socket.IO 逻辑 =====
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: FRONTEND_ORIGIN,
+    origin: ALLOWED_ORIGINS,
     methods: ['GET', 'POST'],
   },
 });
